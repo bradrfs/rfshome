@@ -410,10 +410,10 @@
             <div class="tile-label">New Member</div>
             <div class="tile-sub">Onboarding &amp; induction</div>
           </div>
-          <div class="tile" id="tile-nbhub" style="border-top-color:#3a6ea5;">
-            <div class="tile-icon">🏛️</div>
-            <div class="tile-label">NB Member Hub</div>
-            <div class="tile-sub">PPE, PPC, training forms</div>
+          <div class="tile" id="tile-ops">
+            <div class="tile-icon">🧰</div>
+            <div class="tile-label">Ops Tools</div>
+            <div class="tile-sub">Hydrant, trail &amp; fire tools</div>
           </div>
           <div class="tile gold-top" id="tile-personnel">
             <div class="tile-lock">🔒</div>
@@ -427,6 +427,11 @@
         <div class="mobile-links">
           <div class="section-banner">Useful Links</div>
           <div class="quick-links">
+            <a class="quick-link" href="https://flickform.com/directories/5a50faea-8b38-4b74-a6bc-0e8e31bf7632" target="_blank">
+              <div class="quick-link-icon">🏛️</div>
+              NB Member Hub
+              <div class="quick-link-sub">PPE, PPC, training forms</div>
+            </a>
             <a class="quick-link" href="https://rfspager.app/pager" target="_blank">
               <div class="quick-link-icon">📟</div>
               RFS Pager
@@ -450,6 +455,11 @@
       <div class="home-side">
         <div class="section-banner">Useful Links</div>
         <div class="desktop-side-links">
+          <a class="quick-link" href="https://flickform.com/directories/5a50faea-8b38-4b74-a6bc-0e8e31bf7632" target="_blank">
+            <div class="quick-link-icon">🏛️</div>
+            NB Member Hub
+            <div class="quick-link-sub">PPE, PPC, training forms</div>
+          </a>
           <a class="quick-link" href="https://rfspager.app/pager" target="_blank">
             <div class="quick-link-icon">📟</div>
             RFS Pager
@@ -503,9 +513,7 @@ document.getElementById('tile-truck').addEventListener('click', function() { win
 document.getElementById('tile-weather').addEventListener('click', function() { window.location.href = 'weather.html'; });
 document.getElementById('tile-onboarding').addEventListener('click', function() { window.location.href = 'onboarding.html'; });
 document.getElementById('tile-personnel').addEventListener('click', function() { window.location.href = 'personnel.html'; });
-document.getElementById('tile-nbhub').addEventListener('click', function() {
-  window.open('https://flickform.com/directories/5a50faea-8b38-4b74-a6bc-0e8e31bf7632', '_blank');
-});
+document.getElementById('tile-ops').addEventListener('click', function() { window.location.href = 'ops.html'; });
 
 // Lock screen
 document.getElementById('btn-access').addEventListener('click', verifyGlobalPIN);
