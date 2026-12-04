@@ -18,11 +18,14 @@
     allow="fullscreen">
   </iframe>
   <script>
-    // Pass ?theme=light|dark through to the wallboard
-    var t = new URLSearchParams(location.search).get('theme');
-    if (t === 'light' || t === 'dark') {
+    // Pass ?theme=light|dark and ?sites=94759,94782,… through to the wallboard
+    var q = new URLSearchParams(location.search), out = new URLSearchParams();
+    var t = q.get('theme'), s = q.get('sites');
+    if (t === 'light' || t === 'dark') out.set('theme', t);
+    if (s && /^[\d,]+$/.test(s)) out.set('sites', s);
+    if (out.toString()) {
       var f = document.getElementById('wb');
-      f.src = f.src + '?theme=' + t;
+      f.src = f.src + '?' + out.toString();
     }
   </script>
 </body>
