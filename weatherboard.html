@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Station Weather Board — Ingleside RFS</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; background: #0b0f14; overflow: hidden; }
+    iframe { position: fixed; inset: 0; width: 100vw; height: 100vh; border: 0; display: block; }
+  </style>
+</head>
+<body>
+  <!-- Full-screen wallboard (1920×1080, scales itself). Add ?theme=light or ?theme=dark to this page's URL to fix the theme. -->
+  <iframe id="wb"
+    src="https://script.google.com/macros/s/AKfycbySMsimgVU-1NElyOelgh6xKy-XWIEP5oynLUY19MsGuJF0ilNGz2bO6XYOU9PKW_NjRw/exec"
+    title="Ingleside RFS — Station Weather Board"
+    allow="fullscreen">
+  </iframe>
+  <script>
+    // Pass ?theme=light|dark through to the wallboard
+    var t = new URLSearchParams(location.search).get('theme');
+    if (t === 'light' || t === 'dark') {
+      var f = document.getElementById('wb');
+      f.src = f.src + '?theme=' + t;
+    }
+  </script>
+</body>
+</html>
