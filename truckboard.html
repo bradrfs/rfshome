@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <title>Truck Dashboard — Ingleside RFS</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; background: #0b0f14; overflow: hidden; }
+    iframe { position: fixed; inset: 0; width: 100vw; height: 100vh; border: 0; display: block; }
+  </style>
+</head>
+<body>
+  <!-- Truck iPad dashboard (1180×820 landscape, scales itself). Setup-link params (?p=…&o=…&d=…) are passed through. -->
+  <iframe id="tk"
+    src="https://script.google.com/macros/s/AKfycbxzmJaR7C1SsbQuzcFY9AGfzDw2F9f7BnSu8bBvaJOt8fiiRLlfPRGpqKwie1JcAwjLmA/exec"
+    title="Ingleside RFS — Truck Dashboard"
+    allow="fullscreen; geolocation">
+  </iframe>
+  <script>
+    // Pass any query string (setup link: p, o, d) through to the dashboard
+    if (location.search) {
+      var f = document.getElementById('tk');
+      f.src = f.src + location.search;
+    }
+  </script>
+</body>
+</html>
