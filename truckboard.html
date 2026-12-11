@@ -25,6 +25,20 @@
       var f = document.getElementById('tk');
       f.src = f.src + location.search;
     }
+    // 📍 Locate me: Google's Apps Script frame can't ask for location itself, so this page asks
+    // (one-off fix, only when the button is tapped) and hands the result back to the dashboard frame.
+    window.addEventListener('message', function (e) {
+      if (!/^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(e.origin)) return;
+      if (!e.data || e.data.tk !== 'locate' || !e.source) return;
+      var src = e.source, org = e.origin;
+      src.postMessage({ tk: 'ack' }, org);
+      if (!navigator.geolocation) { src.postMessage({ tk: 'loc', err: 2 }, org); return; }
+      navigator.geolocation.getCurrentPosition(function (p) {
+        src.postMessage({ tk: 'loc', lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }, org);
+      }, function (err) {
+        src.postMessage({ tk: 'loc', err: err.code || 2 }, org);
+      }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+    });
   </script>
 </body>
 </html>
