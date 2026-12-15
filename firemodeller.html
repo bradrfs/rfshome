@@ -10,6 +10,8 @@
     body { display: flex; justify-content: center; align-items: stretch; }
     .frame-wrap { width: 100%; height: 100vh; display: flex; flex-direction: column; }
     iframe { width: 100%; flex: 1; border: none; display: block; }
+    #loading { flex: 1; display: flex; align-items: center; justify-content: center;
+      font: 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #555; }
     @media (min-width: 600px) {
       body { align-items: flex-start; }
       .frame-wrap { width: 540px; height: 100vh; box-shadow: 0 0 60px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0.06); }
@@ -17,13 +19,36 @@
   </style>
 </head>
 <body>
-  <div class="frame-wrap">
-    <iframe
-      src="https://script.google.com/macros/s/AKfycbwuUyOJ6ZcC5POC3M3OY0qMBT2r5qKJ7cRWGaxNsSncwVlbNJjckIdASlez5NbRls81/exec"
-      title="Ingleside RFS — Fire Modeller"
-      loading="lazy"
-      allow="clipboard-write; geolocation">
-    </iframe>
+  <div class="frame-wrap" id="wrap">
+    <div id="loading">Finding your location…</div>
   </div>
+  <script>
+    // Ask for location HERE, so the browser's permission prompt names this
+    // site (opshub.inglesiderfs.org.au) instead of Google's long sandbox
+    // address. The position is handed to the app in its URL.
+    var APP_URL = 'https://script.google.com/macros/s/AKfycbwuUyOJ6ZcC5POC3M3OY0qMBT2r5qKJ7cRWGaxNsSncwVlbNJjckIdASlez5NbRls81/exec';
+    var started = false;
+    function start(query) {
+      if (started) return;
+      started = true;
+      var f = document.createElement('iframe');
+      f.src = APP_URL + (query ? '?' + query : '');
+      f.title = 'Ingleside RFS — Fire Modeller';
+      f.allow = 'clipboard-write; geolocation';
+      var wrap = document.getElementById('wrap');
+      wrap.innerHTML = '';
+      wrap.appendChild(f);
+    }
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        function (p) { start('lat=' + p.coords.latitude.toFixed(5) + '&lng=' + p.coords.longitude.toFixed(5)); },
+        function () { start('loc=none'); },
+        { enableHighAccuracy: true, timeout: 6000, maximumAge: 120000 });
+      setTimeout(function () { start(''); }, 7000);   // never wait longer than this
+    } else {
+      start('');
+    }
+  </script>
 </body>
 </html>
+
