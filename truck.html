@@ -14,21 +14,111 @@
       body { align-items: flex-start; }
       .frame-wrap { width: 540px; height: 100vh; box-shadow: 0 0 60px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0.06); }
     }
+    /* Equipment sign-in (Truck Checks settings) */
+    #eq { display: none; width: 100%; max-width: 420px; margin: 40px 16px; padding: 24px; background: #fff;
+          border: 1px solid #e8d5a3; border-top: 3px solid #C0272D; border-radius: 10px;
+          font-family: Arial, sans-serif; color: #222; align-self: flex-start; }
+    #eq h2 { font-size: 19px; margin-bottom: 6px; }
+    #eq p { color: #555; font-size: 14px; line-height: 1.45; margin-bottom: 14px; }
+    #eq select, #eq input[type=text] { width: 100%; padding: 11px; font-size: 16px; border: 1px solid #ccc;
+          border-radius: 6px; margin-bottom: 10px; background: #fff; }
+    #eq input[type=text] { letter-spacing: 6px; text-align: center; }
+    #eq label { display: block; font-size: 14px; color: #444; margin-bottom: 14px; }
+    #eq button { width: 100%; padding: 12px; font-size: 16px; font-weight: bold; border: none; border-radius: 6px;
+          background: #C0272D; color: #fff; cursor: pointer; margin-bottom: 8px; }
+    #eq button.plain { background: none; color: #C0272D; font-weight: normal; }
+    #eq .err { color: #C0272D; font-size: 14px; min-height: 18px; margin-bottom: 8px; }
   </style>
 </head>
 <body>
-  <div class="frame-wrap">
+  <div class="frame-wrap" id="app-wrap">
     <iframe
       id="app-frame"
       title="Ingleside RFS — Truck Inspections"
       allow="clipboard-write">
     </iframe>
   </div>
+
+  <div id="eq">
+    <h2>Truck Checks settings</h2>
+    <div id="eq-role">
+      <p>Choose your role. We'll email a 6-digit code to the address on the Ops Hub access sheet.</p>
+      <select id="eq-select"><option value="">Loading roles…</option></select>
+      <label><input type="checkbox" id="eq-shared"> This is a shared device (station iPad, truck tablet)</label>
+      <div class="err" id="eq-role-err"></div>
+      <button id="eq-send">Send code</button>
+    </div>
+    <div id="eq-code" style="display:none">
+      <p id="eq-desc">Code sent. Check your email. It expires in 10 minutes.</p>
+      <input type="text" id="eq-input" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••••">
+      <div class="err" id="eq-code-err"></div>
+      <button id="eq-verify">Verify</button>
+      <button class="plain" id="eq-change">Choose a different role</button>
+    </div>
+    <button class="plain" id="eq-cancel">Back to Truck Checks</button>
+  </div>
+
   <script src="auth.js"></script>
   <script>
-    OpsHubAuth.openApp('app-frame',
-      'https://script.google.com/macros/s/AKfycbzK_nKmX3yfUnFS4kUxc3lJgdc-e9MOTQckWAxYYU1ZGGhoovxrZcSF0ozt0kZEYqU-/exec',
-      'member');
+    var APP_URL = 'https://script.google.com/macros/s/AKfycbzK_nKmX3yfUnFS4kUxc3lJgdc-e9MOTQckWAxYYU1ZGGhoovxrZcSF0ozt0kZEYqU-/exec';
+
+    function $(id) { return document.getElementById(id); }
+    function openTruckChecks() {
+      history.replaceState(null, '', location.pathname);
+      $('eq').style.display = 'none';
+      $('app-wrap').style.display = '';
+      OpsHubAuth.openApp('app-frame', APP_URL, 'member', { hub: true });
+    }
+
+    // ?signin=equipment comes from the Settings button inside Truck Checks.
+    if (/[?&]signin=equipment\b/.test(location.search) && OpsHubAuth.memberToken()) {
+      var busy = false, chosen = '';
+      $('app-wrap').style.display = 'none';
+      $('eq').style.display = 'block';
+      $('eq-shared').checked = OpsHubAuth.sharedDevice();
+
+      OpsHubAuth.roles('equipment').then(function (r) {
+        var sel = $('eq-select');
+        if (!r.ok) { sel.innerHTML = '<option value="">Roles unavailable</option>'; $('eq-role-err').textContent = OpsHubAuth.message(r.error); return; }
+        sel.innerHTML = '<option value="">Choose your role</option>';
+        r.roles.forEach(function (name) { var o = document.createElement('option'); o.value = name; o.textContent = name; sel.appendChild(o); });
+        var last = OpsHubAuth.lastRole();
+        if (last && r.roles.indexOf(last) >= 0) sel.value = last;
+      });
+
+      $('eq-send').addEventListener('click', function () {
+        if (busy) return;
+        chosen = $('eq-select').value;
+        if (!chosen) { $('eq-role-err').textContent = 'Choose your role first.'; return; }
+        busy = true; $('eq-send').textContent = 'Sending…'; $('eq-role-err').textContent = '';
+        OpsHubAuth.requestCode(chosen, 'equipment').then(function (r) {
+          busy = false; $('eq-send').textContent = 'Send code';
+          if (!r.ok) { $('eq-role-err').textContent = OpsHubAuth.message(r.error); return; }
+          $('eq-desc').textContent = 'Code sent to ' + r.sentTo + '. It expires in 10 minutes.';
+          $('eq-input').value = ''; $('eq-code-err').textContent = '';
+          $('eq-role').style.display = 'none'; $('eq-code').style.display = 'block'; $('eq-input').focus();
+        });
+      });
+
+      function verify() {
+        if (busy) return;
+        var code = $('eq-input').value.replace(/\D/g, '');
+        if (code.length !== 6) { $('eq-code-err').textContent = 'Enter the 6-digit code from the email.'; return; }
+        busy = true; $('eq-verify').textContent = 'Checking…'; $('eq-code-err').textContent = '';
+        OpsHubAuth.verifyCode(chosen, code, $('eq-shared').checked, 'equipment').then(function (r) {
+          busy = false; $('eq-verify').textContent = 'Verify';
+          if (r.ok) { openTruckChecks(); return; }
+          $('eq-code-err').textContent = OpsHubAuth.message(r.error);
+          if (r.error === 'expired') setTimeout(function () { $('eq-code').style.display = 'none'; $('eq-role').style.display = 'block'; }, 1500);
+        });
+      }
+      $('eq-verify').addEventListener('click', verify);
+      $('eq-input').addEventListener('keydown', function (e) { if (e.key === 'Enter') verify(); });
+      $('eq-change').addEventListener('click', function () { $('eq-code').style.display = 'none'; $('eq-role').style.display = 'block'; });
+      $('eq-cancel').addEventListener('click', openTruckChecks);
+    } else {
+      openTruckChecks();
+    }
   </script>
 </body>
 </html>
