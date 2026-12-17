@@ -16,10 +16,16 @@
 <body>
   <div class="frame-wrap">
     <iframe
-      src="https://script.google.com/macros/s/AKfycbzg_-g5_z6rS6MId7xNyhP1WieelKHa4k-Uo76qQF3jmnEFARb5MuMn72I-1Jfg_hy0/exec"
+      id="app-frame"
       title="Ingleside RFS — Duty Day Roster"
       allow="clipboard-write">
     </iframe>
   </div>
+  <script src="auth.js"></script>
+  <script>
+    OpsHubAuth.openApp('app-frame',
+      'https://script.google.com/macros/s/AKfycbzg_-g5_z6rS6MId7xNyhP1WieelKHa4k-Uo76qQF3jmnEFARb5MuMn72I-1Jfg_hy0/exec',
+      'admin');
+  </script>
 </body>
 </html>

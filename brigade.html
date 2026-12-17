@@ -19,11 +19,16 @@
 <body>
   <div class="frame-wrap">
     <iframe
-      src="https://script.google.com/macros/s/AKfycbwx3vam-XktnDadzqf4Dy3scBjyNulNI18YTVVdg-wKG-dhlDfYdGowT9qw51YNQDE1/exec"
+      id="app-frame"
       title="Ingleside RFS — Brigade Management"
-      loading="lazy"
       allow="clipboard-write">
     </iframe>
   </div>
+  <script src="auth.js"></script>
+  <script>
+    OpsHubAuth.openApp('app-frame',
+      'https://script.google.com/macros/s/AKfycbwx3vam-XktnDadzqf4Dy3scBjyNulNI18YTVVdg-wKG-dhlDfYdGowT9qw51YNQDE1/exec',
+      'admin');
+  </script>
 </body>
 </html>
