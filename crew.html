@@ -19,11 +19,16 @@
 <body>
   <div class="frame-wrap">
     <iframe
-      src="https://script.google.com/macros/s/AKfycbycaRVcBRnpTW69Nm94eMod5w6dyexGcK_Kb88soMG2nE1MyLkWIFRjHe7JcvWVw7ypoA/exec"
+      id="app-frame"
       title="Ingleside RFS — Crew Assignment"
-      loading="lazy"
       allow="clipboard-write">
     </iframe>
   </div>
+  <script src="auth.js"></script>
+  <script>
+    OpsHubAuth.openApp('app-frame',
+      'https://script.google.com/macros/s/AKfycbycaRVcBRnpTW69Nm94eMod5w6dyexGcK_Kb88soMG2nE1MyLkWIFRjHe7JcvWVw7ypoA/exec',
+      'admin');
+  </script>
 </body>
 </html>

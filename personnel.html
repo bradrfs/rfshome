@@ -235,6 +235,31 @@
     color: var(--subtle); font-style: italic;
     border-top: 1px solid var(--border);
   }
+  /* ── ROLE SIGN-IN ── */
+  .lock-select {
+    width: 100%;
+    padding: 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 7px;
+    font-size: 16px;
+    font-family: 'Oswald', sans-serif;
+    color: var(--text);
+    background: var(--bg);
+    outline: none;
+  }
+  .lock-select:focus { border-color: var(--gold); }
+  .lock-check {
+    display: flex; gap: 8px; align-items: flex-start;
+    margin-top: 12px; font-size: 13px; color: var(--muted); line-height: 1.4; cursor: pointer;
+  }
+  .lock-check input { margin-top: 2px; }
+  .lock-link {
+    display: block; width: 100%; margin-top: 10px; background: none; border: none;
+    color: var(--muted); font-family: inherit; font-size: 13px; font-style: italic;
+    text-decoration: underline; cursor: pointer;
+  }
+  .lock-link.inline { display: inline; width: auto; margin: 0; }
+  .signed-in-as { font-size: 13px; color: var(--muted); font-style: italic; margin-top: -6px; }
 </style>
 </head>
 <body>
@@ -261,14 +286,25 @@
     <div class="lock-wrap">
       <div class="card">
         <div class="card-head">Restricted Access</div>
-        <div class="card-body">
-          <p class="lock-desc">This section is restricted to authorised management members. Enter the admin PIN to continue.</p>
-          <label class="lock-label" for="pin-input">Admin PIN</label>
-          <input type="password" id="pin-input" class="lock-input"
-                 inputmode="numeric" pattern="[0-9]*"
-                 placeholder="••••" autocomplete="off">
-          <div class="lock-error" id="lock-error"></div>
-          <button class="btn-primary" id="btn-unlock">Unlock</button>
+        <!-- Step 1: pick a role -->
+        <div class="card-body" id="step-role">
+          <p class="lock-desc">This section is restricted to brigade management. Choose your role and we'll email a sign-in code to the address on file for it.</p>
+          <label class="lock-label" for="role-select">Your role</label>
+          <select id="role-select" class="lock-select"><option value="">Loading roles…</option></select>
+          <label class="lock-check"><input type="checkbox" id="shared-device"> This is a shared device (station iPad, truck tablet)</label>
+          <div class="lock-error" id="role-error"></div>
+          <button class="btn-primary" id="btn-send">Send code</button>
+        </div>
+        <!-- Step 2: enter the code -->
+        <div class="card-body" id="step-code" style="display:none">
+          <p class="lock-desc" id="code-desc">Code sent. Check your email. It expires in 10 minutes.</p>
+          <label class="lock-label" for="code-input">Sign-in code</label>
+          <input type="text" id="code-input" class="lock-input"
+                 inputmode="numeric" maxlength="7"
+                 placeholder="000000" autocomplete="one-time-code">
+          <div class="lock-error" id="code-error"></div>
+          <button class="btn-primary" id="btn-verify">Verify</button>
+          <button class="lock-link" id="btn-change-role">Use a different role</button>
         </div>
       </div>
     </div>
@@ -280,6 +316,7 @@
       <button class="back-btn" id="btn-back-tiles">&#8592; Back to Hub</button>
     </div>
     <div class="page-title">Personnel / Admin</div>
+    <div class="signed-in-as">Signed in as <span id="signed-role"></span> · <button class="lock-link inline" id="btn-signout">Sign out</button></div>
     <div class="tiles">
       <div class="tile" id="tile-crew">
         <div class="tile-icon">🪧</div>
@@ -313,30 +350,113 @@
 
 </div><!-- /shell -->
 
+<script src="auth.js"></script>
 <script>
-const ADMIN_PIN = "9450";
-
 function showPage(name) {
   document.querySelectorAll('.page').forEach(function(p) { p.classList.remove('active'); });
   var target = document.getElementById('page-' + name);
   if (target) target.classList.add('active');
 }
 
-function verifyPIN() {
-  var val = document.getElementById('pin-input').value;
-  if (val === ADMIN_PIN) {
-    document.getElementById('lock-error').textContent = '';
-    showPage('tiles');
-  } else {
-    document.getElementById('lock-error').textContent = 'Incorrect PIN — access denied.';
-    document.getElementById('pin-input').value = '';
-  }
+function $(id) { return document.getElementById(id); }
+var chosenRole = '';
+var busy = false;
+
+function showStep(step) {
+  $('step-role').style.display = step === 'role' ? '' : 'none';
+  $('step-code').style.display = step === 'code' ? '' : 'none';
+  if (step === 'code') $('code-input').focus();
 }
 
-document.getElementById('btn-unlock').addEventListener('click', verifyPIN);
-document.getElementById('pin-input').addEventListener('keydown', function(e) {
-  if (e.key === 'Enter') verifyPIN();
+function showTiles(role) {
+  $('signed-role').textContent = role || 'admin';
+  showPage('tiles');
+}
+
+function loadRoles() {
+  var sel = $('role-select');
+  OpsHubAuth.roles().then(function(r) {
+    if (!r.ok) {
+      if (r.error === 'signin') { window.location.replace('index.html'); return; }
+      sel.innerHTML = '<option value="">Roles unavailable</option>';
+      $('role-error').textContent = OpsHubAuth.message(r.error);
+      return;
+    }
+    sel.innerHTML = '';
+    var first = document.createElement('option');
+    first.value = ''; first.textContent = 'Choose your role';
+    sel.appendChild(first);
+    r.roles.forEach(function(name) {
+      var o = document.createElement('option');
+      o.value = name; o.textContent = name;
+      sel.appendChild(o);
+    });
+    var last = OpsHubAuth.lastRole();
+    if (last && r.roles.indexOf(last) >= 0) sel.value = last;
+  });
+}
+
+function sendCode() {
+  if (busy) return;
+  chosenRole = $('role-select').value;
+  if (!chosenRole) { $('role-error').textContent = 'Choose your role first.'; return; }
+  busy = true;
+  $('btn-send').textContent = 'Sending…';
+  $('role-error').textContent = '';
+  OpsHubAuth.requestCode(chosenRole).then(function(r) {
+    busy = false;
+    $('btn-send').textContent = 'Send code';
+    if (!r.ok) {
+      if (r.error === 'signin') { window.location.replace('index.html'); return; }
+      $('role-error').textContent = OpsHubAuth.message(r.error);
+      return;
+    }
+    $('code-desc').textContent = 'Code sent to ' + r.sentTo + '. It expires in 10 minutes.';
+    $('code-input').value = '';
+    $('code-error').textContent = '';
+    showStep('code');
+  });
+}
+
+function verifyCode() {
+  if (busy) return;
+  var code = $('code-input').value.replace(/\D/g, '');
+  if (code.length !== 6) { $('code-error').textContent = 'Enter the 6-digit code from the email.'; return; }
+  busy = true;
+  $('btn-verify').textContent = 'Checking…';
+  $('code-error').textContent = '';
+  OpsHubAuth.verifyCode(chosenRole, code, $('shared-device').checked).then(function(r) {
+    busy = false;
+    $('btn-verify').textContent = 'Verify';
+    if (r.ok) { showTiles(r.role); return; }
+    if (r.error === 'signin') { window.location.replace('index.html'); return; }
+    $('code-error').textContent = OpsHubAuth.message(r.error);
+    if (r.error === 'expired') setTimeout(function() { showStep('role'); }, 1500);
+  });
+}
+
+$('btn-send').addEventListener('click', sendCode);
+$('btn-verify').addEventListener('click', verifyCode);
+$('code-input').addEventListener('keydown', function(e) { if (e.key === 'Enter') verifyCode(); });
+$('btn-change-role').addEventListener('click', function() { showStep('role'); });
+$('btn-signout').addEventListener('click', function() {
+  OpsHubAuth.signOutAdmin();
+  showPage('lock'); showStep('role'); loadRoles();
 });
+
+// Start: hub pass required; admin pass shows the tiles straight away.
+$('shared-device').checked = OpsHubAuth.sharedDevice();
+if (!OpsHubAuth.memberToken()) {
+  window.location.replace('index.html');
+} else if (OpsHubAuth.adminToken()) {
+  showTiles('…');
+  OpsHubAuth.check('admin').then(function(r) {
+    if (r.ok) { $('signed-role').textContent = r.role || OpsHubAuth.lastRole() || 'admin'; }
+    else { showPage('lock'); loadRoles(); }
+  });
+} else {
+  loadRoles();
+}
 document.getElementById('btn-back-lock').addEventListener('click', function() { window.location.href = 'index.html'; });
 document.getElementById('btn-back-tiles').addEventListener('click', function() { window.location.href = 'index.html'; });
 

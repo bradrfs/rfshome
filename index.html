@@ -370,11 +370,11 @@
       <div class="card">
         <div class="card-head">Operational Security Layer</div>
         <div class="card-body">
-          <p class="lock-desc">This system is restricted to brigade operational personnel. Please enter the shared site PIN to unlock the dashboard.</p>
+          <p class="lock-desc">This system is restricted to brigade operational personnel. Enter the brigade PIN. You'll stay signed in on this device for 30 days.</p>
           <label class="lock-label" for="global-pin-input">Brigade Shared PIN</label>
           <input type="password" id="global-pin-input" class="lock-input"
-                 inputmode="numeric" pattern="[0-9]*"
-                 placeholder="••••" autocomplete="off">
+                 inputmode="numeric"
+                 placeholder="••••••" autocomplete="off">
           <div class="lock-error" id="global-lock-error"></div>
           <button class="btn-primary" id="btn-access">Access Hub</button>
         </div>
@@ -486,25 +486,31 @@
 
 </div><!-- /shell -->
 
+<script src="auth.js"></script>
 <script>
-const HARDCODED_GLOBAL_PIN = "2101";
-
 function showPage(name) {
   document.querySelectorAll('.page').forEach(function(p) { p.classList.remove('active'); });
   var target = document.getElementById('page-' + name);
   if (target) target.classList.add('active');
 }
 
+var _checking = false;
 function verifyGlobalPIN() {
-  var pinInput = document.getElementById('global-pin-input').value;
-  if (pinInput === HARDCODED_GLOBAL_PIN) {
-    localStorage.setItem('hub_global_authed', 'true');
-    document.getElementById('global-lock-error').textContent = '';
-    showPage('home');
-  } else {
-    document.getElementById('global-lock-error').textContent = 'Invalid Brigade PIN — Entry Denied.';
-    document.getElementById('global-pin-input').value = '';
-  }
+  if (_checking) return;
+  var input = document.getElementById('global-pin-input');
+  var err = document.getElementById('global-lock-error');
+  var btn = document.getElementById('btn-access');
+  if (!input.value.trim()) { err.textContent = 'Enter the brigade PIN.'; return; }
+  _checking = true;
+  btn.textContent = 'Checking…';
+  err.textContent = '';
+  OpsHubAuth.hubLogin(input.value.trim()).then(function(r) {
+    _checking = false;
+    btn.textContent = 'Access Hub';
+    input.value = '';
+    if (r.ok) { showPage('home'); }
+    else { err.textContent = OpsHubAuth.message(r.error); }
+  });
 }
 
 // Tile routing
@@ -521,14 +527,14 @@ document.getElementById('global-pin-input').addEventListener('keydown', function
   if (e.key === 'Enter') verifyGlobalPIN();
 });
 
-// Auto-unlock if already authenticated
-window.addEventListener('DOMContentLoaded', function() {
-  if (localStorage.getItem('hub_global_authed') === 'true') {
-    showPage('home');
-  } else {
-    showPage('global-lock');
-  }
-});
+// Show the hub straight away if this device has a pass, then confirm it with the server
+// (a changed PIN signs everyone out).
+if (OpsHubAuth.memberToken()) {
+  showPage('home');
+  OpsHubAuth.check('member').then(function(r) { if (!r.ok) showPage('global-lock'); });
+} else {
+  showPage('global-lock');
+}
 </script>
 </body>
 </html>
