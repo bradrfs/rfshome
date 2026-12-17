@@ -19,11 +19,16 @@
 <body>
   <div class="frame-wrap">
     <iframe
-      src="https://script.google.com/macros/s/AKfycbw3lXVYgADa0vc5pCUgJPqt8SxtXocIyD88bXeDctdRLhXmdEEI8eu7e_xCMC2iqK4srg/exec"
+      id="app-frame"
       title="Ingleside RFS — Hydrant &amp; Trail Checker"
-      loading="lazy"
       allow="clipboard-write">
     </iframe>
   </div>
+  <script src="auth.js"></script>
+  <script>
+    OpsHubAuth.openApp('app-frame',
+      'https://script.google.com/macros/s/AKfycbw3lXVYgADa0vc5pCUgJPqt8SxtXocIyD88bXeDctdRLhXmdEEI8eu7e_xCMC2iqK4srg/exec',
+      'member');
+  </script>
 </body>
 </html>

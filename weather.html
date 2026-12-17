@@ -19,11 +19,16 @@
 <body>
   <div class="frame-wrap">
     <iframe
-      src="https://script.google.com/macros/s/AKfycbyLYqS2lAxDU3lZpxN6Ff8c7rZD0t049zfKciKNYP23urH08-Brj8Evgmkx-3CB7_25/exec"
+      id="app-frame"
       title="Ingleside RFS — Fire Weather Conditions"
-      loading="lazy"
       allow="clipboard-write">
     </iframe>
   </div>
+  <script src="auth.js"></script>
+  <script>
+    OpsHubAuth.openApp('app-frame',
+      'https://script.google.com/macros/s/AKfycbyLYqS2lAxDU3lZpxN6Ff8c7rZD0t049zfKciKNYP23urH08-Brj8Evgmkx-3CB7_25/exec',
+      'none');
+  </script>
 </body>
 </html>

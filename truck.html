@@ -19,11 +19,16 @@
 <body>
   <div class="frame-wrap">
     <iframe
-      src="https://script.google.com/macros/s/AKfycbzK_nKmX3yfUnFS4kUxc3lJgdc-e9MOTQckWAxYYU1ZGGhoovxrZcSF0ozt0kZEYqU-/exec"
+      id="app-frame"
       title="Ingleside RFS — Truck Inspections"
-      loading="lazy"
       allow="clipboard-write">
     </iframe>
   </div>
+  <script src="auth.js"></script>
+  <script>
+    OpsHubAuth.openApp('app-frame',
+      'https://script.google.com/macros/s/AKfycbzK_nKmX3yfUnFS4kUxc3lJgdc-e9MOTQckWAxYYU1ZGGhoovxrZcSF0ozt0kZEYqU-/exec',
+      'member');
+  </script>
 </body>
 </html>

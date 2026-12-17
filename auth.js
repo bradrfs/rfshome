@@ -107,15 +107,18 @@
     signOutAll: function () { clear(KEY_ADMIN); clear(KEY_MEMBER); },
 
     // For app pages: loads the Apps Script app with the pass, or sends the
-    // person to sign in first. need = 'member' or 'admin'.
+    // person to sign in first. need = 'member', 'admin', or 'none' (anyone
+    // can view; a pass is passed along if there is one, for officer settings).
+    // An admin pass is preferred where it's accepted, so officer-only
+    // settings inside member apps work.
     openApp: function (iframeId, appUrl, need) {
-      var token = need === 'admin' ? get(KEY_ADMIN) : OpsHubAuth.memberToken();
-      if (!token) {
+      var token = need === 'admin' ? get(KEY_ADMIN) : (get(KEY_ADMIN) || get(KEY_MEMBER));
+      if (!token && need !== 'none') {
         window.location.replace(need === 'admin' ? 'personnel.html' : 'index.html');
         return;
       }
       var frame = document.getElementById(iframeId);
-      frame.src = appUrl + (appUrl.indexOf('?') < 0 ? '?' : '&') + 't=' + encodeURIComponent(token);
+      frame.src = token ? appUrl + (appUrl.indexOf('?') < 0 ? '?' : '&') + 't=' + encodeURIComponent(token) : appUrl;
     }
   };
 

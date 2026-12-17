@@ -19,11 +19,16 @@
 <body>
   <div class="frame-wrap">
     <iframe
-      src="https://script.google.com/macros/s/AKfycbx9GoHtIbeSfDba4duwRY_r0Vg00WB-F2VHCtkrsTHILKOMqTgRJ7RCgMnFS3pQfpEL2g/exec"
+      id="app-frame"
       title="Ingleside RFS — Attendance Tracking"
-      loading="lazy"
       allow="clipboard-write">
     </iframe>
   </div>
+  <script src="auth.js"></script>
+  <script>
+    OpsHubAuth.openApp('app-frame',
+      'https://script.google.com/macros/s/AKfycbx9GoHtIbeSfDba4duwRY_r0Vg00WB-F2VHCtkrsTHILKOMqTgRJ7RCgMnFS3pQfpEL2g/exec',
+      'member');
+  </script>
 </body>
 </html>
